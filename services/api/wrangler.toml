@@ -1,0 +1,9 @@
+name = "streamwise-api"
+main = "src/index.ts"
+compatibility_date = "2025-06-20"
+workers_dev = true
+
+[vars]
+APP_VERSION = "1.0.0"
+ALLOWED_ORIGIN = "http://localhost:5173"
+DEMO_MODE = "true"

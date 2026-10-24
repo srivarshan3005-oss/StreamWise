@@ -1,0 +1,10 @@
+import type { SearchResult } from "@streamwise/shared";
+import { ExternalLink, PlayCircle, Info, Film, Star, CalendarDays } from "lucide-react";
+import { Link } from "react-router-dom";
+export default function ResultCard({item, compact=false}: {item: SearchResult; compact?: boolean}) {
+ const primaryLabel = item.source === "YouTube search link" ? "Find videos" : item.source === "TMDB catalogue link" ? "Search catalogue" : item.source === "Web search link" ? "Search the web" : "Open source";
+ return <article className={`result-card ${compact ? "compact" : ""}`}>
+  {item.thumbnail ? <img className="result-image" loading="lazy" decoding="async" src={item.thumbnail} alt={`Poster for ${item.title}`} referrerPolicy="no-referrer"/> : <div className="result-image placeholder"><PlayCircle size={30}/></div>}
+  <div className="result-body"><div className="result-meta"><span>{item.type}</span>{item.language && <span>{item.language.toUpperCase()}</span>}{item.source && <span>{item.source}</span>}{item.publishedAt&&<span><CalendarDays size={12}/> {item.publishedAt.slice(0,4)}</span>}{typeof item.rating === "number"&&<span><Star size={12}/> {item.rating.toFixed(1)}/10</span>}</div><h3>{item.title}</h3><p>{item.description || "No description supplied by the source."}</p><div className="card-actions"><a className="button small" href={item.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15}/> {primaryLabel}</a>{item.detailsPath&&<Link className="button small secondary-button" to={item.detailsPath}><Film size={15}/> Full details</Link>}{item.watchOptionsUrl&&<a className="button small secondary-button" href={item.watchOptionsUrl} target="_blank" rel="noopener noreferrer"><Info size={15}/> Watch options</a>}{item.trailerSearchUrl&&<a className="button small secondary-button" href={item.trailerSearchUrl} target="_blank" rel="noopener noreferrer"><PlayCircle size={15}/> Trailer search</a>}{item.durationSeconds && <span className="subtle">{Math.round(item.durationSeconds/60)} min</span>}</div></div>
+ </article>
+}

@@ -1,0 +1,3 @@
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+export default function Layout(){return <><StatusBar style="light"/><Stack screenOptions={{headerStyle:{backgroundColor:"#10172a"},headerTintColor:"#f2f4ff",contentStyle:{backgroundColor:"#0b1020"},headerTitleStyle:{fontWeight:"700"}}}><Stack.Screen name="index" options={{title:"StreamWise"}}/><Stack.Screen name="search" options={{title:"Search results"}}/><Stack.Screen name="movie/[id]" options={{title:"Movie details"}}/><Stack.Screen name="releases" options={{title:"New releases"}}/><Stack.Screen name="estimator" options={{title:"Data estimator"}}/><Stack.Screen name="settings" options={{title:"Settings"}}/><Stack.Screen name="about" options={{title:"About & privacy"}}/></Stack></>}

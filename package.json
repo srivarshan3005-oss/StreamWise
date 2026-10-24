@@ -1,0 +1,15 @@
+{
+  "name": "streamwise",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["apps/web", "apps/mobile", "services/api", "packages/shared"],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @streamwise/web",
+    "dev:api": "npm run dev --workspace @streamwise/api",
+    "dev:mobile": "npm run start --workspace @streamwise/mobile",
+    "build": "npm run build --workspace @streamwise/shared && npm run build --workspace @streamwise/api && npm run build --workspace @streamwise/web",
+    "test": "npm run test --workspace @streamwise/shared && npm run test --workspace @streamwise/api",
+    "typecheck": "npm run typecheck --workspace @streamwise/shared && npm run typecheck --workspace @streamwise/api && npm run typecheck --workspace @streamwise/web"
+  },
+  "engines": { "node": ">=20" }
+}
