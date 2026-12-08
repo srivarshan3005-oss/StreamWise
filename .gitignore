@@ -13,3 +13,9 @@ coverage/
 .DS_Store
 android/
 ios/
+*.tsbuildinfo
+.streamwise.pids
+dist-export/
+e2e/.dist/
+test-results/
+apps/mobile/dist-web/

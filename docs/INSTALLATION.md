@@ -1,40 +1,36 @@
-# Installation (Windows PowerShell)
+# Installation
 
-## Prerequisites
-Install Node.js 20 LTS or newer, Git, and Android Studio if using an emulator. From the StreamWise repository root:
+## Requirements
+- Windows 11 (macOS/Linux also work with the equivalent npm commands), **Node.js 20+** (LTS recommended), npm (bundled). Git is optional.
+- Nothing else is required. No API keys, accounts or paid services.
 
+## Windows 11 (PowerShell 5.1 or 7)
 ```powershell
-npm install
-npm run build
-npm test
+.\check-environment.ps1   # optional: reports missing tools and busy ports (5173, 8787, 8081)
+.\setup.ps1               # npm ci + creates services\api\.dev.vars from the example if missing
+.\run.ps1                 # http://localhost:5173/StreamWise/
+.\run.ps1 -Api            # + local API on http://localhost:8787 (web is pointed at it automatically)
+.\run.ps1 -Mobile         # Expo dev server (Android app)
+.\stop.ps1                # stops everything run.ps1 started
+.\test.ps1 [-E2e]         # type-check, unit/component tests, optionally real-browser tests
+.\build.ps1 [-Mobile]     # production build, optionally Android bundle check
+```
+If scripts are blocked: `Set-ExecutionPolicy -Scope Process Bypass` in that window, then run them again.
+
+## Manual commands (any OS)
+```bash
+npm ci
+npm run dev:web        # http://localhost:5173/StreamWise/
+npm run dev:api        # optional, http://localhost:8787
+npm run dev:mobile     # Expo
+npm run typecheck && npm test && npm run build
+npm run e2e            # builds, then runs Playwright (first run: npx playwright install chromium)
 ```
 
-## Website
-Terminal 1, repository root:
-```powershell
-npm run dev:web
-```
-Open http://localhost:5173.
+## Optional live data (TMDB)
+1. Create a free TMDB account and API key (check TMDB's current terms and attribution rules).
+2. Put it in `services/api/.dev.vars` as `TMDB_API_KEY=...` (a v3 key or a v4 read-access token). Never commit this file; it is git-ignored.
+3. `.\run.ps1 -Api`. Keys stay on the API; they are never sent to the browser or the app.
 
-## Backend
-Terminal 2, repository root:
-```powershell
-Copy-Item services/api/.dev.vars.example services/api/.dev.vars
-# Edit services/api/.dev.vars and add your API keys if available.
-npm run dev:api
-```
-API runs at http://localhost:8787. Without keys it returns empty results and clear warnings; the estimator works.
-
-## Mobile
-Terminal 3, repository root:
-```powershell
-npm run dev:mobile
-```
-Install Expo Go on an Android phone and scan the QR code. A physical phone cannot use `10.0.2.2`; edit `apps/mobile/app.json` extra.apiBaseUrl to your computer's LAN IP, e.g. `http://192.168.1.25:8787`, and ensure phone and PC share a network. Permit the dev server through Windows Firewall if needed.
-
-## API secrets
-For local development use `services/api/.dev.vars` (ignored by Git). For deployment use `npx wrangler secret put YOUTUBE_API_KEY` and/or `TMDB_API_KEY` from `services/api`. Never add secrets to Vite environment variables or mobile config.
-
-
-## Running with no paid services
-You can install dependencies and run the website, API, and mobile app locally without purchasing a subscription. The data estimator works without external credentials. Live search remains unavailable until you configure the optional YouTube API key and/or TMDB key. Do not use an API key from the browser/mobile app. Review [FREE_SERVICES.md](FREE_SERVICES.md) for no-cost tiers and their limits.
+## Android app
+`npm run dev:mobile`, then open the project in Expo Go. For a build with an API, set `STREAMWISE_API_URL` before starting (emulator → host machine is `http://10.0.2.2:8787`). See [ANDROID.md](ANDROID.md).

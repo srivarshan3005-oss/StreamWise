@@ -5,13 +5,15 @@ type ReleaseDateResponse = { results?: Array<{ iso_3166_1: string; release_dates
 type CreditResponse = { cast?: Array<{ id: number; name: string; character?: string; order?: number }>; crew?: Array<{ name: string; job?: string }> };
 type VideoResponse = { results?: Array<{ id: string; name?: string; key?: string; site?: string; type?: string; official?: boolean; published_at?: string }> };
 const TMDB_API = "https://api.themoviedb.org/3";
-const image = (path: unknown, size = "w500") => typeof path === "string" && path ? `https://image.tmdb.org/t/p/${size}${path}` : null;
-async function tmdbJson<T>(env: Env, path: string, params: Record<string, string> = {}): Promise<T> {
+export const image = (path: unknown, size = "w500") => typeof path === "string" && path ? `https://image.tmdb.org/t/p/${size}${path}` : null;
+export async function tmdbJson<T>(env: Env, path: string, params: Record<string, string> = {}): Promise<T> {
   if (!env.TMDB_API_KEY) throw new Error("TMDB_NOT_CONFIGURED");
   const url = new URL(`${TMDB_API}${path}`);
-  url.searchParams.set("api_key", env.TMDB_API_KEY);
+  // A TMDB "API Read Access Token" (a JWT) is sent as a Bearer header so it never appears in URLs; a v3 key uses the query parameter.
+  const bearer = env.TMDB_API_KEY.startsWith("eyJ");
+  if (!bearer) url.searchParams.set("api_key", env.TMDB_API_KEY);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-  const response = await fetch(url);
+  const response = await fetch(url, bearer ? { headers: { Authorization: `Bearer ${env.TMDB_API_KEY}`, Accept: "application/json" } } : { headers: { Accept: "application/json" } });
   if (response.status === 404) throw new Error("TMDB_NOT_FOUND");
   if (response.status === 401 || response.status === 403) throw new Error("TMDB_PERMISSION_ERROR");
   if (!response.ok) throw new Error("TMDB_UPSTREAM_ERROR");

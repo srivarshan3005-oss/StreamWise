@@ -1,4 +1,28 @@
-import React,{useState,useEffect} from "react";import {ScrollView,View,Text,TextInput,StyleSheet} from "react-native";import {useRouter} from "expo-router";import {Button,Panel,Label,styles,colors} from "../components/UI";import {getLowData,setLowData} from "../services/api";
-const trends=["விக்ரம்","Anirudh songs","தமிழ் பாடல்கள்","Tamil comedy movies","புதிய தமிழ் ட்ரெய்லர்"];
-export default function Home(){const router=useRouter();const [q,setQ]=useState("");const [low,setLow]=useState(false);useEffect(()=>{getLowData().then(setLow).catch(()=>{});},[]);
-return <ScrollView style={styles.screen} contentContainerStyle={{paddingBottom:40}}><Label>DISCOVER RESPONSIBLY</Label><Text style={styles.title}>Your next favourite starts here.</Text><Text style={styles.subtitle}>Find Tamil films, songs, trailers and videos from official sources. Spend less data finding what you love.</Text><TextInput value={q} onChangeText={setQ} onSubmitEditing={()=>q.trim()&&router.push({pathname:"/search",params:{q:q.trim()}})} placeholder="Search Tamil or English…" placeholderTextColor={colors.muted} returnKeyType="search" style={styles.input} accessibilityLabel="Search entertainment"/><Button title="Search entertainment" onPress={()=>q.trim()&&router.push({pathname:"/search",params:{q:q.trim()}})}/><View style={{height:10}}/><Button secondary title="New releases & coming soon" onPress={()=>router.push("/releases")}/><View style={{height:25}}/><Label>POPULAR SEARCHES</Label>{trends.map(t=><Panel key={t}><Text onPress={()=>router.push({pathname:"/search",params:{q:t}})} style={{color:colors.text,fontSize:15}}>{t}　›</Text></Panel>)}<View style={{height:12}}/><Panel><Label>DATA-SAVER TOOLKIT</Label><Text style={styles.heading}>Know before you play</Text><Text style={styles.subtitle}>Estimate video data before opening an official player.</Text><Button title="Open data estimator" onPress={()=>router.push("/estimator")}/></Panel><Panel><Text style={styles.heading}>Data-saver mode</Text><Text style={styles.muted}>Save your preference on this device.</Text><Button secondary title={low?"Enabled ✓ · Turn off":"Turn on data saver"} onPress={()=>{setLow(!low);setLowData(!low).catch(()=>{});}}/></Panel><View style={{flexDirection:"row",gap:10,flexWrap:"wrap"}}><Button secondary title="Settings" onPress={()=>router.push("/settings")}/><Button secondary title="About & privacy" onPress={()=>router.push("/about")}/></View></ScrollView>}
+import React, { useState } from "react";
+import { setPreferences } from "@streamwise/shared";
+import { Switch, View } from "react-native";
+import { useLibrary } from "../lib/library";
+import { go } from "../lib/nav";
+import { Btn, Chip, Field, H1, H2, Label, Muted, Notice, Panel, Row, Screen, useColors } from "../components/UI";
+import Recent from "../components/Recent";
+
+const IDEAS_EN = ["Vikram", "Tamil comedy movies", "Anime series", "Space documentaries", "Korean thrillers"];
+const IDEAS_TA = ["விக்ரம்", "தமிழ் நகைச்சுவை படங்கள்", "அனிமே தொடர்", "விண்வெளி ஆவணப்படங்கள்", "கொரிய திரில்லர்"];
+export default function Home() {
+  const { lib, update, t } = useLibrary(); const c = useColors(); const [q, setQ] = useState(""); const ideas = lib.preferences.uiLanguage === "ta" ? IDEAS_TA : IDEAS_EN;
+  const search = (v = q) => { const x = v.trim(); if (x) go(`/search?q=${encodeURIComponent(x)}`); };
+  return <Screen>
+    <Label>{t("home.eyebrow")}</Label><H1>{t("home.h1a")} {t("home.h1b")}</H1><Muted>{t("home.copy")}</Muted>
+    <Field label={t("home.placeholder")} placeholder={t("home.placeholder")} value={q} onChangeText={setQ} onSubmitEditing={() => search()} returnKeyType="search" maxLength={200} />
+    <Btn title={t("search.button")} onPress={() => search()} />
+    <Muted>{t("home.tryTitle")}</Muted><Row>{ideas.map(i => <Chip key={i} title={i} onPress={() => search(i)} />)}</Row>
+    <Panel><Label>{t("home.moodEyebrow")}</Label><H2>{t("home.exploreTitle")}</H2><Row>
+      {([["movie", "home.movies"], ["tv", "home.series"], ["anime", "home.anime"], ["documentary", "home.docs"]] as const).map(([k, key]) => <Chip key={k} title={t(key)} onPress={() => go(`/search?type=${k}`)} />)}</Row></Panel>
+    <Panel><Label>{t("home.promoEyebrow")}</Label><H2>{t("home.promoTitle")}</H2><Muted>{t("home.promoText")}</Muted><Btn title={t("home.promoBtn")} onPress={() => go("/calendar")} /></Panel>
+    <Row><Btn variant="secondary" title={t("nav.tools")} onPress={() => go("/tools")} /><Btn variant="secondary" title={t("nav.releases")} onPress={() => go("/releases")} /><Btn variant="secondary" title={t("nav.estimator")} onPress={() => go("/estimator")} /><Btn variant="secondary" title={t("layout.privacyAbout")} onPress={() => go("/about")} /></Row>
+    <Panel><View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><View style={{ flex: 1 }}><H2>{t("home.lowData")}</H2><Muted>{t("home.lowDataText")}</Muted></View>
+      <Switch accessibilityLabel={t("home.lowData")} value={lib.preferences.lowData} onValueChange={v => { update(s => setPreferences(s, { lowData: v })); }} trackColor={{ true: c.accent, false: c.line }} /></View></Panel>
+    <Recent limit={6} hideWhenEmpty />
+    <Notice>{t("home.tagLocal")} · {t("home.tagOffline")}</Notice>
+  </Screen>;
+}

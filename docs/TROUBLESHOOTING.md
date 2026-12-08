@@ -1,11 +1,16 @@
 # Troubleshooting
 
-- `npm install` fails: use Node.js 20 LTS or newer and a current npm; remove `node_modules` and `package-lock.json` only if necessary, then retry.
-- Website cannot reach API: start `npm run dev:api`; check browser console and `VITE_API_BASE_URL` if configured.
-- Search shows provider configuration warnings: copy `services/api/.dev.vars.example` to `services/api/.dev.vars` and set keys. Restart Wrangler after changing local vars.
-- YouTube 403: check YouTube Data API v3 enablement, key restrictions and daily quota in Google Cloud.
-- TMDB unavailable: verify API key, network, and current TMDB access policy.
-- Android emulator cannot reach API: use `10.0.2.2`, not `localhost`.
-- Physical Android phone cannot reach API: use PC LAN IP, same Wi-Fi, and check Windows Firewall.
-- Expo dependency warning: run `npx expo install --check` from `apps/mobile` and follow compatibility recommendations for the installed Expo SDK.
-- Movie provider availability is not verified by this app; always check the provider's official website.
+**Scripts are blocked** — `Set-ExecutionPolicy -Scope Process Bypass`, then rerun.
+**"Node.js 20 or newer is required"** — install the LTS from nodejs.org, reopen PowerShell.
+**Port 5173 / 8787 / 8081 in use** — close the other program, or `.\stop.ps1` if StreamWise started it. If `.streamwise.pids` is stale, delete that file.
+**Search says live data is unavailable** — expected without the optional API. Start it with `.\run.ps1 -Api` and add `TMDB_API_KEY` to `services\api\.dev.vars`, or use the shortcuts/watchlist matches shown.
+**"This browser's storage is unavailable / Saving is paused"** — private/blocked storage or unreadable stored data. Your stored data was not modified. Export what you can from Settings, or use *Clear local data* to start fresh.
+**"Storage is full"** — export a backup, remove old items, retry.
+**Old watchlist missing after updating** — the previous library is archived in `localStorage["sw-legacy-archive-v1"]` of the same browser; open Settings and import a backup if you have one. Do not clear site data before exporting.
+**PWA does not update** — a banner offers "Reload to update"; close other StreamWise tabs if it does not appear. DevTools → Application → Service Workers → *Unregister* resets it.
+**Install button missing** — browsers only offer it after a first successful load over HTTPS/localhost. On iPhone/iPad: Share → *Add to Home Screen* (Safari). iOS may clear storage for sites unused for weeks; keep backups.
+**Offline start fails the very first time** — the app must be opened online once so the shell can be cached.
+**Tamil text looks wrong** — fonts are bundled; if you see boxes, hard-reload once online. Report the page and browser.
+**Expo cannot reach the API** — emulator: `http://10.0.2.2:8787`; phone: use your PC's LAN IP and add that origin to `ALLOWED_ORIGIN`.
+**`npm audit` shows findings** — see the table in [SECURITY.md](SECURITY.md); they are Expo toolchain advisories.
+**E2E cannot download Chromium** — set `PW_CHROMIUM_PATH` to an existing Chromium/Chrome.

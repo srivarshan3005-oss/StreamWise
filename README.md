@@ -1,134 +1,44 @@
 # StreamWise
 
-**Tamil-friendly entertainment discovery with official source links and data-use estimates.**
+A free, local-first entertainment companion: discover movies, series, anime and documentaries, keep your own watchlist and collections, track episodes, and see where titles are officially available. Tamil and English throughout. No account, no tracking, no AI.
 
-StreamWise is a free-first monorepo with a React/TypeScript website, a native React Native + Expo Android app, a Cloudflare Workers REST API, and shared TypeScript utilities. It does not host videos, bypass subscriptions, or claim that metadata guarantees playback availability.
+- **Web app / PWA** (`apps/web`) — React + TypeScript + Vite, installable, works offline after the first visit. Intended public host: GitHub Pages.
+- **Android app** (`apps/mobile`) — Expo / React Native, same library model and translations.
+- **Optional API** (`services/api`) — Hono on Cloudflare Workers; the only place a TMDB/YouTube key may live.
+- **Shared logic** (`packages/shared`) — library model, migration, backup, Tamil search, recommendations, i18n.
 
-## Features
+Your data lives on your device (IndexedDB on the web, AsyncStorage on Android). **There is no automatic sync between devices**; move your library with *Export backup* / *Import* in Settings.
 
-- **Smart Tools** (`/smart-tools`): mood-based discovery prompts, a private watchlist with search and filters, watch progress insights, random “pick for me”, JSON backup/restore, a group watch picker, and a subscription budget calculator. These features work without paid APIs and store their lists in the current browser/device.
-- Tamil Unicode and English search with safe normalization and a small explicit transliteration variant map.
-- Official YouTube Data API v3 search, when configured server-side.
-- Optional TMDB movie metadata integration.
-- Responsive web experience, light/dark theme, persistent data-saver preference, and lazy-loaded thumbnails.
-- Watchlist productivity: title/note search, All/To watch/Watched filters, completion stats, random unwatched pick, and local JSON backup/restore with validation and duplicate handling.
-- Native Expo Router Android screens: home, search, estimator, settings and privacy/about.
-- Data-use estimator with reserve slider/presets and input validation.
-- Clear configuration warnings, API validation, safe config endpoint, CORS setting and best-effort request limiting.
-- No user accounts and no embedded autoplay.
+## Quick start on Windows 11 (PowerShell)
 
-## Architecture
-- `apps/web`: React, TypeScript, Vite, React Router.
-- `apps/mobile`: React Native, Expo SDK 53, Expo Router.
-- `services/api`: Hono on Cloudflare Workers, Zod validation, YouTube and TMDB services.
-- `packages/shared`: shared types, Tamil-safe query normalization and estimator.
-- `docs`: installation, API, Android, deployment and troubleshooting guides.
-
-## Prerequisites
-- Node.js 20 LTS or newer, npm, Git.
-- For Android emulator: Android Studio + an Android Virtual Device.
-- Live in-app YouTube video results use an optional YouTube Data API v3 key. Live movie metadata uses an optional TMDB API key. Without either key, search still returns direct public catalogue, YouTube search, and web-search links; these links are not verified search results and do not embed or host videos.
-- Expo/EAS account for EAS cloud APK builds.
-
-## Install (Windows PowerShell)
-Run from the repository root:
 ```powershell
-npm install
-Copy-Item .env.example .env.local
-npm run build
-npm test
+git clone https://github.com/srivarshan3005-oss/StreamWise.git   # or extract the ZIP
+cd StreamWise
+.\setup.ps1          # checks Node 20+, installs dependencies
+.\run.ps1            # web app -> http://localhost:5173/StreamWise/
+.\run.ps1 -Api       # also start the optional local API (add TMDB_API_KEY to services\api\.dev.vars)
+.\run.ps1 -Mobile    # Expo dev server for the Android app
+.\stop.ps1
+.\test.ps1           # type-check + unit/component tests   (add -E2e for real-browser tests)
+.\build.ps1          # production web build (add -Mobile to verify the Android bundle compiles)
 ```
-The root `.env.local` is only a reference; the Worker reads local secrets from `services/api/.dev.vars`. Copy it from `services/api/.dev.vars.example` and edit it:
-```powershell
-Copy-Item services/api/.dev.vars.example services/api/.dev.vars
-```
-Do not commit real keys. `.dev.vars` is ignored by Git.
 
-## Run the website
-Repository root, terminal 1:
-```powershell
-npm run dev:web
-```
-Visit http://localhost:5173.
+The app is fully usable with no keys at all. See [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
-## Run the backend
-Repository root, terminal 2:
-```powershell
-npm run dev:api
-```
-API base URL is http://localhost:8787. Optional server-side keys add live YouTube/TMDB metadata. With no keys, the API returns public search links for the query (including a TMDB catalogue search, YouTube search, and a general web search for official watch options) plus clear warnings. This is a free fallback, not a full web crawler or live metadata feed; the data estimator remains usable. Set `VITE_API_BASE_URL` only for the public API origin, never for secrets.
+## What it does
 
-## Run Android
-Repository root:
-```powershell
-npm run dev:mobile
-```
-Scan the Expo QR code with Expo Go, or use an Android emulator. Emulator host API address is `http://10.0.2.2:8787`. For a physical phone, set `apps/mobile/app.json` `extra.apiBaseUrl` to your computer's LAN IP, and permit the port through Windows Firewall. Details: [docs/ANDROID.md](docs/ANDROID.md).
+Search (filters, sorting, pagination, search history), movie / series / anime / documentary details, legitimate provider links, release calendar, watchlist with status / rating / notes / progress, season-and-episode tracking, collections with ordering, recently viewed, *Pick for me*, a local group picker, transparent rule-based suggestions (not AI), library statistics, subscription budget calculator, data-usage estimator, backup & restore. Details and honest status per feature: [docs/IMPLEMENTED_FEATURES.md](docs/IMPLEMENTED_FEATURES.md).
 
-## Tests and builds
-```powershell
-npm run typecheck
-npm test
-npm run build
-```
-`npm test` runs shared estimator/query tests and API route tests. `npm run build` builds shared utilities, type-checks the API, and builds the website. `npm run typecheck` checks shared, API and web packages. Mobile type-check is available with:
-```powershell
-npm run typecheck --workspace @streamwise/mobile
-```
-A successful command is only confirmed after actually running it in your environment; this ZIP's build/test status is reported separately by the project delivery context.
+## Honest limits
 
-## Android APK
-From `apps/mobile`:
-```powershell
-npx eas-cli login
-npx eas-cli build --platform android --profile preview
-```
-EAS cloud build needs an Expo account and may be subject to current service quotas/pricing. Set a reachable HTTPS API URL before sharing an APK.
-
-## Deployment
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Build website output is `apps/web/dist`. Cloudflare Worker deployment uses `npx wrangler deploy` from `services/api`, after setting secrets and allowed origin.
-
-## API
-See [docs/API.md](docs/API.md). Endpoints: `/api/health`, `/api/config`, `/api/search`, `/api/movie/:id`, `/api/estimate`.
-
-## Privacy and security
-No account or unnecessary profile data is collected by the app. Search query text is sent to the configured API/provider. Secrets belong in Worker secrets or ignored local `.dev.vars`, never in web/mobile source. Rate limiting in this initial build is per-isolate best effort; production global enforcement needs shared storage. Review logs, CORS origin, API provider policies and current security practices before public launch.
-
-## Licensing and attribution
-Project code is MIT licensed (see [LICENSE](LICENSE)). Third-party API terms still apply. If TMDB is used, comply with its current attribution/logo requirements and terms; the metadata integration does not itself establish playback rights. YouTube Data API usage is subject to Google/YouTube policies, quotas and branding rules. Use official links and confirm availability at the provider.
-
-## Strict $0 mode and movie discovery without hosting
-
-You can run StreamWise locally with no API keys. In that mode, live catalogue results may be unavailable, but New Releases provides links to the public TMDB movie catalogue and YouTube trailer searches. Playback stays on the destination site; StreamWise does not upload, store, proxy, or redistribute movie files. A link or search result does not guarantee a movie is free or licensed in every region.
-
-To minimize cost and risk, keep API keys unset until needed, avoid paid cloud build/deployment features, use only official links, and check third-party terms before enabling any integration. Free tiers have limits and can change; zero cost or zero consequences cannot be guaranteed. See [Strict $0 mode and rights checklist](docs/FREE_SERVICES.md#strict-0--no-api-key-mode).
-
-## Free-first setup and limitations
-A $0 local development path is available: Node.js, npm, Git, VS Code, the app itself, local preferences, and the data estimator do not require a paid subscription. Live provider search requires optional API registration and keys. Cloud hosting, YouTube quota, TMDB access, and EAS builds have provider-specific quotas, terms, eligibility limits, and possible future costs; do not assume unlimited free use. Without provider keys, search shows public catalogue and web-search shortcuts with setup warnings; live metadata and posters require an enabled source. The app does not scrape Google results or claim these shortcuts are verified results.
-
-Read [docs/FREE_SERVICES.md](docs/FREE_SERVICES.md) for a practical no-cost service inventory, official links, setup choices, and cost caveats. This guide describes currently offered no-cost tiers rather than guaranteeing permanent free service.
+- Live catalogue data (search results, details, calendar) needs the **optional API with your own free TMDB key**. Without it, search shows clearly labelled public search links plus matches from your own watchlist.
+- GitHub Pages is static: no database, no accounts, no sync.
+- The Android app is verified by type-checking, a successful Metro/Hermes bundle, and real-browser tests of the same screens via react-native-web. **No emulator, device or APK build was run.** See [docs/ANDROID.md](docs/ANDROID.md).
+- The Windows scripts were syntax-checked with PowerShell 7 on Linux; they have **not been executed on Windows 11**.
+- StreamWise does not host, download, proxy or stream any video and never claims a title is free or available without provider data.
 
 ## Documentation
-- [Installation](docs/INSTALLATION.md)
-- [API](docs/API.md)
-- [Android](docs/ANDROID.md)
-- [Deployment](docs/DEPLOYMENT.md)
-- [Free services and $0-first setup](docs/FREE_SERVICES.md)
-- [Ultimate free-first checklist](docs/ULTIMATE_FREE_FIRST_CHECKLIST.md)
-- [Troubleshooting](docs/TROUBLESHOOTING.md)
-- [ZIP build instructions](ZIP_BUILD_INSTRUCTIONS.md)
 
+[Installation](docs/INSTALLATION.md) · [Features](docs/FEATURES.md) · [Implemented features & status](docs/IMPLEMENTED_FEATURES.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Database / storage](docs/DATABASE.md) · [Security](docs/SECURITY.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md) · [Android](docs/ANDROID.md) · [Free services](docs/FREE_SERVICES.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Changelog](docs/CHANGELOG.md) · [Building the release ZIP](ZIP_BUILD_INSTRUCTIONS.md)
 
-### New Releases & Coming Soon
-Open **New releases** in the website navigation or the Android app home screen to browse currently playing and upcoming films by region. Each title links to TMDB's legal watch-options page and a YouTube trailer search. StreamWise does not host, upload, or play movie files. Set the existing `TMDB_API_KEY` server-side secret to enable the release catalogue. Availability is region-dependent and must be confirmed on the destination service.
-
-## Extra free-first safeguards
-
-- Search now falls back to clearly labelled public search links if the StreamWise API is unreachable; these are not live or verified results.
-- Web Settings includes a confirmation-protected control to clear this browser's local watchlist, group picks, theme, and data-saver preferences. Exported backups are not deleted.
-- Read [Ultimate free-first checklist](docs/ULTIMATE_FREE_FIRST_CHECKLIST.md) before deploying. In particular, check the current TMDB API terms carefully: a Google-style movie-search product may require permission beyond a basic free developer key.
-
-
-## Movie details and legal offline viewing
-
-The web app includes a source-backed movie detail page with regional watch-provider links, theatrical/digital release dates when reported, cast/runtime/rating, cautious box-office context, and SD/HD/4K data-usage estimates. Read [`docs/MOVIE_DETAILS_AND_WATCHING.md`](docs/MOVIE_DETAILS_AND_WATCHING.md) for setup, attribution, limitations and testing. Offline downloads remain inside official streaming apps when permitted; StreamWise does not host movie files or provide unauthorized theatre-print links.
+TMDB attribution: this product uses the TMDB API but is not endorsed or certified by TMDB.

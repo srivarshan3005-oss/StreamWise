@@ -1,31 +1,16 @@
-# Build a clean StreamWise ZIP
+# Building the release ZIP
 
-This archive should contain source code and documentation only. Do not include dependencies, build output, personal data, API keys, or local secret files.
+The release archive is `STREAMWISE-ULTIMATE-COMPLETE-FINAL.zip`: source, configuration examples, scripts, docs and tests — **not** `node_modules`, build output, caches, test results or any `.env`/`.dev.vars` file.
 
-## Windows PowerShell
-
-From the folder that contains `StreamWise`:
-
+## From a git checkout (recommended)
 ```powershell
-Compress-Archive -Path .\StreamWise -DestinationPath .\StreamWise-Complete-Project.zip -Force
+git archive --format=zip --prefix=StreamWise/ -o STREAMWISE-ULTIMATE-COMPLETE-FINAL.zip HEAD
+Get-FileHash STREAMWISE-ULTIMATE-COMPLETE-FINAL.zip -Algorithm SHA256
 ```
+`.gitignore` already excludes: `node_modules/`, `dist/`, `.expo/`, `.wrangler/`, `.env*` (except `.env.example`), `.dev.vars`, `coverage/`, `*.log`, `android/`, `ios/`, `dist-export/`, `e2e/.dist/`, `test-results/`, `apps/mobile/dist-web/`.
 
-Before sharing the ZIP, inspect its contents and make sure these files are not present:
-
-- `.env.local`, `.env.production`, or any real `.env` file
-- `services/api/.dev.vars` (the example file is safe to share)
-- API tokens, passwords, account exports, local watchlist backups
-- `node_modules`, `.wrangler`, `.expo`, `dist`, or test coverage output
-
-## Verification
-
-```powershell
-Expand-Archive .\StreamWise-Complete-Project.zip -DestinationPath .\zip-check -Force
-Get-ChildItem .\zip-check -Recurse
-```
-
-For a full functional check, install dependencies and run the commands in the README (`npm run typecheck`, `npm test`, `npm run build`). A valid ZIP archive does not prove that the app builds or works at runtime.
-
-## Free-first reminder
-
-The source code can be developed locally without a paid API. Live provider integrations are optional and subject to provider terms, quotas, attribution, and current pricing. Never add movie files unless the rights and source terms explicitly permit it.
+## Verify before publishing
+1. `npm ci && npm run typecheck && npm test && npm run build` (and `npm run e2e` if Chromium is available).
+2. Test the archive: `Expand-Archive` it into a new folder, then `.\setup.ps1`, `.\test.ps1`.
+3. Confirm no secrets: search the extracted tree for `API_KEY=` values and `.dev.vars` files (only `.env.example` and `.dev.vars.example` should exist, with empty values).
+4. Record the file size and SHA-256 next to the release.

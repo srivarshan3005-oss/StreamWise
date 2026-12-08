@@ -1,2 +1,8 @@
-import React from "react";import {ScrollView,Text} from "react-native";import {Panel,Label,styles} from "../components/UI";
-export default function About(){return <ScrollView style={styles.screen}><Label>ABOUT STREAMWISE</Label><Text style={styles.title}>Discover responsibly.</Text><Panel><Text style={styles.heading}>Legal content access</Text><Text style={styles.muted}>StreamWise opens official provider links. It does not unlock subscriptions or rehost videos. Metadata does not guarantee streaming availability.</Text></Panel><Panel><Text style={styles.heading}>Privacy</Text><Text style={styles.muted}>No account is required. Preferences are stored locally. Search queries are sent to your configured backend and providers.</Text></Panel><Panel><Text style={styles.heading}>Attribution</Text><Text style={styles.muted}>YouTube Data API and TMDB integrations, when configured, are subject to their current terms, quotas and attribution requirements.</Text></Panel></ScrollView>}
+import React from "react";
+import { useLibrary } from "../lib/library";
+import { H1, H2, Label, Muted, Panel, Screen } from "../components/UI";
+export default function About() {
+  const { t } = useLibrary();
+  return <Screen><Label>{t("about.eyebrow")}</Label><H1>{t("about.title")}</H1><Muted>{t("about.intro")}</Muted>
+    <Panel>{(["privacy", "sync", "legal", "rec", "attr", "contact"] as const).map(k => <React.Fragment key={k}><H2>{t(`about.${k}H` as "about.privacyH")}</H2><Muted>{t(`about.${k}P` as "about.privacyP")}</Muted></React.Fragment>)}</Panel></Screen>;
+}

@@ -1,1 +1,30 @@
-{"expo":{"name":"StreamWise","slug":"streamwise","version":"1.0.0","orientation":"portrait","scheme":"streamwise","userInterfaceStyle":"automatic","newArchEnabled":true,"plugins":["expo-router"],"android":{"package":"com.streamwise.discovery","adaptiveIcon":{"backgroundColor":"#111827"},"edgeToEdgeEnabled":true},"experiments":{"typedRoutes":true},"extra":{"apiBaseUrl":"http://10.0.2.2:8787"}}}
+{
+  "expo": {
+    "name": "StreamWise",
+    "slug": "streamwise",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "streamwise",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router"
+    ],
+    "android": {
+      "package": "com.streamwise.discovery",
+      "adaptiveIcon": {
+        "backgroundColor": "#111827"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {},
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "icon": null
+  }
+}

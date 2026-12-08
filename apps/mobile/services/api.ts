@@ -1,10 +1,36 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { SearchResponse, PublicConfig } from "@streamwise/shared";
 import Constants from "expo-constants";
-const API_BASE=(Constants.expoConfig?.extra?.apiBaseUrl as string|undefined)||"http://10.0.2.2:8787";
-export async function apiSearch(q:string,type="all",language="all"):Promise<SearchResponse>{const p=new URLSearchParams({q,type,language});const r=await fetch(`${API_BASE}/api/search?${p}`);const data=await r.json() as SearchResponse&{error?:{message?:string}};if(!r.ok)throw new Error(data.error?.message||"Search failed.");return data;}
-export async function apiMovie(id:string,region="IN"){const r=await fetch(`${API_BASE}/api/movie/${encodeURIComponent(id)}?region=${encodeURIComponent(region)}`);const data=await r.json() as any;if(!r.ok)throw new Error(data.error?.message||"Movie details unavailable.");return data as {id:string;title:string;originalTitle:string;overview:string|null;poster:string|null;releaseDate:string|null;runtime:number|null;status:string|null;originalLanguage:string|null;genres:string[];voteAverage:number|null;voteCount:number|null;budget:number|null;revenue:number|null;revenueToBudgetRatio:number|null;hitFlopSignal:string;boxOfficeAssessment:string;profitabilityNote:string;theatricalReleaseDates:string[];digitalReleaseDates:string[];watchProvidersUrl:string;watchGroups:Array<{label:string;providers:Array<{id:number;name:string;logo:string|null}>}>;officialVideos:Array<{name:string;url:string;official:boolean}>;detailsUrl:string;bookTicketsUrl:string;attribution:string};}
-export async function config():Promise<PublicConfig>{const r=await fetch(`${API_BASE}/api/config`);if(!r.ok)throw new Error("API unavailable");return r.json() as Promise<PublicConfig>;}
-export async function getLowData(){return (await AsyncStorage.getItem("lowData"))==="true";}
-export async function setLowData(v:boolean){await AsyncStorage.setItem("lowData",String(v));}
-export {API_BASE};
+import type { CatalogKind, SearchResponse, SortKey } from "@streamwise/shared";
+
+/** Optional StreamWise API (Cloudflare Worker). Empty string = not configured: the app then works fully from the local library and honest fallbacks. */
+export const API_BASE = ((Constants.expoConfig?.extra?.apiBaseUrl as string | undefined) ?? "").replace(/\/$/, "");
+export const backendConfigured = API_BASE !== "";
+const TIMEOUT_MS = 15000;
+
+async function getJson<T>(path: string, fallbackMessage: string): Promise<T> {
+  if (!backendConfigured) throw new Error("NO_BACKEND");
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetch(`${API_BASE}${path}`, { signal: ctl.signal }); const data = await r.json() as T & { error?: { message?: string } };
+    if (!r.ok) throw new Error(data.error?.message || fallbackMessage); return data;
+  } finally { clearTimeout(timer); }
+}
+export interface SearchParams { q: string; type?: string; language?: string; page?: number; year?: number; genre?: string; minRating?: number; sort?: SortKey }
+export function apiSearch(p: SearchParams): Promise<SearchResponse> {
+  const u = new URLSearchParams({ q: p.q, type: p.type ?? "all", language: p.language ?? "all", page: String(p.page ?? 1) });
+  if (p.year) u.set("year", String(p.year)); if (p.genre) u.set("genre", p.genre); if (p.minRating) u.set("minRating", String(p.minRating)); if (p.sort && p.sort !== "relevance") u.set("sort", p.sort);
+  return getJson<SearchResponse>(`/api/search?${u}`, "Search failed.");
+}
+export type Provider = { id: number; name: string; logo?: string | null };
+export type TitleDetails = {
+  mediaType: "movie" | "tv"; kind: CatalogKind; id: string; title: string; originalTitle: string; overview: string | null; poster: string | null; genres: string[]; originalLanguage?: string | null; status?: string | null;
+  releaseDate?: string | null; firstAirDate?: string | null; runtime?: number | null; numberOfEpisodes?: number | null; voteAverage: number | null; voteCount: number | null;
+  seasons?: Array<{ number: number; name: string; episodeCount: number; airDate: string | null }>; cast?: Array<{ name: string; character?: string }>;
+  watchRegion: string; watchProvidersUrl: string; watchGroups: Array<{ label: string; providers: Provider[] }>; officialVideos: Array<{ name: string; url: string; official: boolean; type: string }>;
+  related: Array<{ id: string; title: string; year: string | null; kind: CatalogKind; detailsPath: string }>; attribution: string; retrievedAt: string; runtimeMinutes?: number | null;
+};
+export const apiTitle = (kind: "movie" | "tv", id: string, region = "IN") => getJson<TitleDetails>(`/api/title/${kind}/${encodeURIComponent(id)}?region=${encodeURIComponent(region)}`, "Details unavailable.");
+export type CalendarEntry = { id: string; title: string; kind: CatalogKind; date: string; poster?: string; language?: string; detailsPath: string };
+export const apiCalendar = (month: string, region: string, kind: "all" | "movie" | "tv") => getJson<{ configured: boolean; items: CalendarEntry[]; truncated: boolean; warning?: string }>(`/api/calendar?${new URLSearchParams({ month, region, kind })}`, "The release calendar is unavailable.");
+export type Release = { id: string; title: string; description: string; thumbnail?: string; releaseDate: string | null; rating: number | null; detailsUrl: string; watchOptionsUrl: string; trailerSearchUrl: string };
+export const apiReleases = (windowType: "now_playing" | "upcoming", region: string, page = 1) => getJson<{ results: Release[]; configured?: boolean; warning?: string; page: number; totalPages: number }>(`/api/releases?window=${windowType}&region=${region}&page=${page}`, "New releases are unavailable.");
+export const isNetworkError = (e: unknown) => e instanceof TypeError || (e instanceof Error && (e.name === "AbortError" || e.message === "Network request failed"));

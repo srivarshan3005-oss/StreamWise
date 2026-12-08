@@ -1,20 +1,35 @@
-# Implemented in the current StreamWise upgrade
+# Implemented features and verification status
 
-- Web movie detail route: `/movie/:id`.
-- Search cards show source rating/year when available and open full details for live TMDB results.
-- API movie details aggregate the TMDB core record, regional watch providers, regional theatrical/digital release dates, credits and video records.
-- Region selection in the web movie page: IN, US, GB, CA, AU.
-- Watch-provider categories are grouped by subscription, free/ad-supported, rent and buy; missing results remain clearly missing.
-- Theatrical release date panel, cinema-ticket search shortcut, digital release information, and official-video links when supplied by the source.
-- Box-office budget/gross context, gross-to-budget ratio and a cautiously worded hit/flop signal. Profit is not claimed as fact.
-- SD / 720p / 1080p / 4K stream-data estimates for a known runtime, including a reserve setting and a clear warning that estimated streaming usage is not exact offline file size.
-- Equivalent basic details, source links, release/box-office context and data estimates in a mobile movie detail route.
-- API documentation and setup/accuracy limitations in `docs/MOVIE_DETAILS_AND_WATCHING.md` and `docs/API.md`.
+Legend — **Tested**: covered by automated tests that were actually run (see [TESTING.md](TESTING.md)). **Partial**: works but with a stated gap. **Needs config**: requires the optional API/TMDB key. **Not verified**: implemented but not exercised in its real environment.
 
-## Known limits
+| Area | Status | Notes |
+|---|---|---|
+| Library model v2, migration from `sw-library-v2` and the old Smart Tools list | Tested | Unit tests + real-browser migration test |
+| IndexedDB storage, localStorage/AsyncStorage fallbacks, quota/corruption handling | Tested | fake-indexeddb in unit tests; real Chromium IndexedDB in E2E |
+| Backup export / import preview / merge / replace | Tested | Web (file) and Android build (copy/paste text); round-trip E2E |
+| Watchlist, status, rating, notes, movie progress | Tested | Web and Android screens (browser-rendered) |
+| Season/episode tracking | Tested | Layout can come from TMDB or be entered manually |
+| Collections (create/rename/delete/reorder) | Tested | |
+| Recently viewed UI + clear | Tested | |
+| Pick for me, group picker | Tested | Local only; not an online multiplayer feature |
+| Rule-based suggestions with reasons | Tested | Deterministic rules; no AI |
+| Library statistics, budget calculator, data estimator | Tested | Estimates are assumptions, not measurements |
+| Search: filters, sort, pagination, history, fallback | Tested (mocked API) | Live behaviour **Needs config** and is **Not verified against real TMDB** |
+| Movie / series / anime / documentary details | Tested (mocked API) | Needs config; anime/doc labels are heuristics from provider data |
+| Watch providers & trailers | Tested (mocked API) | Provider data may be incomplete; links are allow-listed |
+| Release calendar | Tested (mocked API) | Saved titles shown even without the API |
+| Tamil / English | Tested | Dictionary completeness and placeholder parity tested; E2E scan finds no untranslated UI text. **Not reviewed by a native Tamil speaker** |
+| PWA: manifest, icons, service worker, offline start, update flow | Tested (Chromium) | **Not verified**: Safari/iOS install, real-device install prompts |
+| Content-Security-Policy | Tested (Chromium) | Delivered via `<meta>` (GitHub Pages cannot send headers) |
+| API hardening (CORS allow-list, headers, rate limit, error handling) | Tested | Rate limiting is per Worker isolate, **not global** |
+| Accessibility (axe WCAG 2 A/AA), keyboard, reduced motion, 320 px–tablet layouts | Tested | Web (dark/light × EN/TA) and Android screens via react-native-web. Not a substitute for screen-reader testing on devices |
+| Android app | Partial | Type-checked, Hermes bundle compiled, screens tested in a browser. **Not verified**: emulator/device, APK |
+| iOS | Not verified | Use the web app/PWA in Safari; no native iOS build was made |
+| Windows PowerShell scripts | Not verified on Windows | Syntax-checked with PowerShell 7 on Linux only |
+| GitHub Pages deployment | Not verified | Workflow reviewed and built locally; no deployment was performed or checked |
+| Cross-device sync | Not implemented | By design; use backup/restore |
 
-- Live details require a server-side `TMDB_API_KEY`; public search shortcuts remain available without it, but they are not live verified results.
-- Provider lists, dates, ratings, budget and revenue can be incomplete, stale or wrong at the source. The UI shows missing values rather than inventing them and displays retrieval time.
-- Ticket links are search shortcuts, not live showtime guarantees.
-- StreamWise does not host or provide unauthorized theatre-print downloads. Authorized offline downloads remain within the official provider app when that service supports the title.
-- Full automated typecheck/test/build could not be run in the editing environment because npm package downloads failed with a registry DNS/network error. All 36 TypeScript/TSX source files were syntax-parsed successfully; run the full checks locally after `npm install`.
+## Intentionally removed or changed from earlier versions
+- Smart Tools "Save idea" (mood suggestions are search ideas, not titles).
+- Google Fonts import (replaced by self-hosted fonts: no third-party requests).
+- Hard-coded Tamil-music product copy on the home page (replaced with accurate multi-category copy).
